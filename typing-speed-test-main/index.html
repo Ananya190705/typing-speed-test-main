@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- displays site properly based on user's device -->
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="./assets/images/favicon-32x32.png">
+    <title>Frontend Mentor | Typing Speed Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: white;
+        text-align: center;
+        padding: 40px;
+      }
+
+      .container {
+        max-width: 700px;
+        margin: auto;
+      }
+
+      #passage {
+        margin: 20px 0;
+        padding: 20px;
+        background: #222;
+        border-radius: 8px;
+        line-height: 1.6;
+      }
+
+      textarea {
+        width: 100%;
+        height: 120px;
+        padding: 10px;
+        font-size: 16px;
+        border-radius: 6px;
+        border: none;
+        outline: none;
+      }
+
+      .correct {
+        color: #4caf50;
+      }
+
+      .incorrect {
+        color: #f44336;
+      }
+
+      .stats {
+        margin-top: 20px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      button {
+        margin-top: 20px;
+        padding: 10px 20px;
+        background: #4caf50;
+        border: none;
+        border-radius: 6px;
+        color: white;
+        cursor: pointer;
+      }
+
+      button:hover {
+        opacity: 0.9;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Typing Speed Test</h2>
+      <p>Personal Best: <span id="pb">0</span>WPM</p>
+
+      <div id="passage"></div>
+      <textarea
+        name="text"
+        id="input"
+        placeholder="Start Typing ...."
+        disabled
+      ></textarea>
+
+      <div class="stats">
+        <div>Time: <span id="time">60</span>s</div>
+        <div>WPM: <span id="wpm">0</span></div>
+        <div>Accuracy: <span id="accuracy">100</span>%</div>
+      </div>
+      <button type="button" id="startBtn">Start Test</button>
+      <button type="button" id="restartBtn" class="hidden">Restart</button>
+    </div>
+    <script>
+      const passageText =
+        "The quick brown fox jumps over the lazy dog. Practice typing regularly to improve your speed and accuracy. Consistency is the key to mastering any skill.";
+
+      const passageEl = document.getElementById("passage");
+      const inputEl = document.getElementById("input");
+      const timeEl = document.getElementById("time");
+      const wpmEl = document.getElementById("wpm");
+      const accuracyEl = document.getElementById("accuracy");
+      const startBtn = document.getElementById("startBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const pbEl = document.getElementById("pb");
+
+      let timer;
+      let timeLeft = 60;
+      let started = false;
+
+      function loadPassage() {
+        passageEl.innerHTML = "";
+        passageText.split("").forEach((char) => {
+          const span = document.createElement("span");
+          span.innerText = char;
+          passageEl.appendChild(span);
+        });
+      }
+      function startTest() {
+        inputEl.disabled = false;
+        inputEl.focus();
+        startBtn.classList.add("hidden");
+        restartBtn.classList.remove("hidden");
+        timeLeft = 60;
+        timeEl.innerText = timeLeft;
+        started = false;
+      }
+
+      function startTimer() {
+        timer = setInterval(() => {
+          timeLeft--;
+          timeEl.innerText = timeLeft;
+
+          if (timeLeft === 0) {
+            clearInterval(timer);
+            finishTest();
+          }
+        }, 1000);
+      }
+      function finishTest() {
+        inputEl.disabled = true;
+
+        let correctChars = 0;
+        const spans = passageEl.querySelectorAll("span");
+
+        spans.forEach((span) => {
+          if (span.classList.contains("correct")) {
+            correctChars++;
+          }
+        });
+
+        let words = correctChars / 5;
+        let wpm = Math.round(words / 1); // 1 minute
+        wpmEl.innerText = wpm;
+
+        let totalTyped = inputEl.value.length;
+        let accuracy =
+          totalTyped === 0 ? 0 : Math.round((correctChars / totalTyped) * 100);
+        accuracyEl.innerText = accuracy;
+        let best = localStorage.getItem("pb") || 0;
+        if (wpm > best) {
+          localStorage.setItem("pb", wpm);
+          pbEl.innerText = wpm;
+        }
+      }
+
+      inputEl.addEventListener("input", () => {
+        if (!started) {
+          startTimer();
+          started = true;
+        }
+
+        const inputChars = inputEl.value.split("");
+        const spans = passageEl.querySelectorAll("span");
+
+        let correctChars = 0;
+
+        spans.forEach((span, index) => {
+          const char = inputChars[index];
+
+          if (char == null) {
+            span.classList.remove("correct", "incorrect");
+          } else if (char === span.innerText) {
+            span.classList.add("correct");
+            span.classList.remove("incorrect");
+            correctChars++;
+          } else {
+            span.classList.add("incorrect");
+            span.classList.remove("correct");
+          }
+        });
+        let words = correctChars / 5;
+        let wpm = Math.round(words / ((60 - timeLeft) / 60 || 1));
+        wpmEl.innerText = wpm;
+
+        let accuracy =
+          inputChars.length === 0
+            ? 100
+            : Math.round((correctChars / inputChars.length) * 100);
+        accuracyEl.innerText = accuracy;
+      });
+
+      startBtn.addEventListener("click", startTest);
+
+      restartBtn.addEventListener("click", () => {
+        clearInterval(timer);
+        inputEl.value = "";
+        wpmEl.innerText = 0;
+        accuracyEl.innerText = 100;
+        loadPassage();
+        startTest();
+      });
+
+      function loadPB() {
+        pbEl.innerText = localStorage.getItem("pb") || 0;
+      }
+      loadPassage();
+      loadPB();
+    </script>
+    <div class="attribution">
+      Challenge by
+      <a href="https://www.frontendmentor.io?ref=challenge">Frontend Mentor</a>
+      Coded by <a href="#">Ananya G</a>.
+    </div>
+  </body>
+</html>
